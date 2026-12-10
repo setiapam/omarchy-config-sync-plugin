@@ -145,3 +145,50 @@ After tagging a new release, re-verify the marketplace listing for the exact new
 ## License
 
 MIT © 2026 Dmytro Gladkyi
+
+## System and user files (`scripts/system_sync.py`)
+
+Config outside Omarchy's own tree is synced by `scripts/system_sync.py`, a separate
+command so the Panel flow stays unchanged. Use a **private** repo for it: the files
+can name internal hosts, addresses and domains. The repo holds:
+
+- `system/manifest.json`: `files` (root paths under `/etc`, `/usr/local/bin`,
+  `/usr/local/sbin`), `user_files` (paths under `~/`), each with a `mode`, plus the
+  systemd units to `enable`/`restart` for root (`enable`, `restart`) and for the
+  user session (`user_enable`, `user_restart`).
+- `system/<path without />` for root files, `home/<path after ~/>` for user files.
+
+```bash
+S=~/Github/omarchy-config-sync-plugin/scripts/system_sync.py
+R=~/Github/omarchy-sync                              # the private repo clone
+python3 $S --repo $R status                          # same / differs / incoming / outgoing / missing
+python3 $S --repo $R add /etc/systemd/resolved.conf.d/fallback-dns.conf
+python3 $S --repo $R add ~/.local/bin/wayvnc-autowake
+python3 $S --repo $R add-dir ~/.config/nvim          # every file under a ~/ folder
+python3 $S --repo $R publish --dry-run               # read this machine, copy into the repo
+python3 $S --repo $R publish                         # commit and push
+python3 $S --repo $R apply --dry-run                 # show what would change, run nothing
+python3 $S --repo $R apply                           # pull, write, enable units
+```
+
+Without `--repo`, the linked repo from the Panel is used.
+
+Refused, always: root-only material (`/etc/openfortivpn/`, SSH host keys, gnupg,
+shadow, sudoers) and user credentials (`~/.ssh/`, `~/.gnupg/`, `~/.aws/`,
+`~/.kube/`, `~/.netrc`, `~/.config/openfortivpn/`, `~/.config/gh/`,
+`~/.config/rclone/`, `*.pem`, `*.key`, `id_*`). Any file that contains `password=`,
+`secret=`, `token=` or a private key is refused on publish and on apply.
+
+Root files are written by a privileged step, tried in this order:
+
+1. `sudo -n`, when it works without a password.
+2. `pkexec`, when a polkit agent answers (a password dialog).
+3. Omarchy's floating terminal, where sudo asks for the password.
+
+If the agent is missing (for example in Omarchy Tiny, where the shell provides it),
+the step falls through to the terminal. Cancelling the dialog stops the step with
+nothing changed. Contents travel base64-encoded inside the root script, so the root
+step never reads a file that could still change. User files are written directly,
+then `systemctl --user` enables the units listed in `user_enable`.
+
+Set `OMARCHY_CONFIG_SYNC_SYSTEM_ROOT` to a directory to rehearse apply without root.
