@@ -87,7 +87,7 @@ SKIP_FILE_NAMES = {".DS_Store"}
 # skipped by iter_files, so `.swp` here covers the visible `x.swp` form.
 SKIP_NAME_RE = re.compile(r"(?:\.bak(?:[.-].*)?|\.backup|\.orig|\.old|\.sw[op])$|~$")
 PROTECTED_PLUGINS = {PLUGIN_ID}  # this plugin is excluded from sync so it does not self-report or overwrite itself
-PLUGIN_VERSION = "1.6.2"
+PLUGIN_VERSION = "1.6.3"
 
 FILE_SUMMARIES = {
     "hypr/autostart.lua": "Autostart programs",
@@ -1272,6 +1272,8 @@ def summary_for(rel: str) -> str:
         return "Terminal config"
     if rel.startswith("browser/helium/NativeMessagingHosts/"):
         return "Helium native messaging host"
+    if rel.startswith("browser/helium/external-extensions/"):
+        return "Helium extension package" if rel.endswith(".crx") else "Helium extension install"
     if rel.startswith("browser/"):
         return "Browser setting"
     if rel.startswith("bin/"):
@@ -1297,6 +1299,7 @@ def is_bundled_path(rel: str) -> bool:
         or rel.startswith("omarchy/agents/")
         or rel.startswith("omarchy/branding/")
         or rel.startswith("omarchy/extensions/")
+        or rel.startswith("browser/helium/external-extensions/")
         or rel.startswith("bin/")
     )
 
@@ -1460,6 +1463,20 @@ def browser_map(ctx: Context) -> dict[str, Path]:
         "browser/helium/NativeMessagingHosts/com.omarchy.ytdlp.json": helium_profile
         / "NativeMessagingHosts"
         / "com.omarchy.ytdlp.json",
+    }
+
+
+def browser_dirs(ctx: Context) -> dict[str, Path]:
+    """Directories of browser files outside Omarchy's config tree.
+
+    The repo name is filesystem-friendly; the local directory keeps Chromium's
+    required "External Extensions" spelling.
+    """
+    return {
+        "browser/helium/external-extensions": ctx.home
+        / ".config"
+        / "net.imput.helium"
+        / "External Extensions",
     }
 
 
@@ -2065,6 +2082,15 @@ def collect_inventory(
         repo_file = repo / rel
         if local.is_file() or repo_file.is_file():
             add(rel, local, repo_file, "browser")
+
+    for repo_prefix, local_dir in browser_dirs(ctx).items():
+        repo_dir = repo / repo_prefix
+        for path in iter_files(local_dir):
+            sub = rel_posix(path, local_dir)
+            add(f"{repo_prefix}/{sub}", local_dir / sub, repo_dir / sub, "browser")
+        for path in iter_files(repo_dir):
+            sub = rel_posix(path, repo_dir)
+            add(f"{repo_prefix}/{sub}", local_dir / sub, repo_dir / sub, "browser")
 
     repo_bin = repo / "bin"
     if bin_names is None:
@@ -3644,6 +3670,8 @@ def file_bundles(files: list[dict[str, Any]]) -> list[dict[str, Any]]:
             return "extensions", "extensions", "Menu extensions"
         if path.startswith("bin/") and len(parts) >= 2:
             return "bin", "bin", "Helper scripts"
+        if path.startswith("browser/helium/external-extensions/"):
+            return "browser:helium-extensions", "browser", "Helium extension set"
         return None
 
     for item in files:
@@ -3689,6 +3717,8 @@ def file_bundles(files: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 summary = f"Plugin updates · {n} file{'s' if n != 1 else ''}"
         elif b["kind"] == "hooks":
             summary = f"{n} hook file{'s' if n != 1 else ''}"
+        elif b["kind"] == "browser":
+            summary = f"{n} extension file{'s' if n != 1 else ''}"
         else:
             summary = f"{n} file{'s' if n != 1 else ''}"
         out.append(

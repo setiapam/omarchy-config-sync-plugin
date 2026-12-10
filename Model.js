@@ -112,6 +112,7 @@ function isBundledPath(path) {
     || p.indexOf("omarchy/agents/") === 0
     || p.indexOf("omarchy/branding/") === 0
     || p.indexOf("omarchy/extensions/") === 0
+    || p.indexOf("browser/helium/external-extensions/") === 0
     || p.indexOf("bin/") === 0
 }
 
@@ -178,6 +179,7 @@ function itemCategory(item) {
     var id = String(item.itemId || "")
     if (id.indexOf("plugin:") === 0) return "plugins"
     if (id.indexOf("hooks:") === 0) return "hooks"
+    if (id.indexOf("browser:") === 0) return "browser"
     if (id === "bin") return "scripts"
     return "other"
   }

@@ -82,12 +82,17 @@ State lives in `~/.local/share/omarchy-config-sync/` so applying `shell.json` do
 | `browser/mimeapps.list` | `~/.config/mimeapps.list` (default browser and default apps) |
 | `browser/helium-browser-flags.conf` | `~/.config/helium-browser-flags.conf` (Omarchy bundled extensions for Helium) |
 | `browser/helium/NativeMessagingHosts/*.json` | `~/.config/net.imput.helium/NativeMessagingHosts/` |
+| `browser/helium/external-extensions/*` | `~/.config/net.imput.helium/External Extensions/` (store extension CRX + manifests) |
 
 **Publish** only stages the paths in this table. Anything else you keep in the clone — a note, a tool's cache folder — stays untracked.
 
 ### Browser setup (Helium)
 
-The **Browser** category syncs the small files that make Helium the default browser with Omarchy's bundled extensions: `mimeapps.list`, Helium's flags file, and the two Omarchy native messaging hosts. The Helium binary itself is not installed by Config Sync, so install it on each machine first. The Helium profile stays machine-local — history, cookies, passwords, downloads, and extension storage are never copied. The `helium-browser-sync` post-update hook lives under `omarchy/hooks/` and is enabled separately in the Hooks category; it keeps the extension list current after `omarchy update`.
+The **Browser** category syncs the small files that make Helium the default browser with Omarchy's bundled extensions: `mimeapps.list`, Helium's flags file, and the two Omarchy native messaging hosts. The Helium binary itself is not installed by Config Sync, so install it on each machine first.
+
+It also carries the store extension set as signed Chrome Web Store CRX files plus `external_crx` manifests under `browser/helium/external-extensions/`. Helium copies them into its profile and installs them on the next start, so the extension set matches across machines without the Web Store UI. This is the set only: extension settings, logins, cookies, history, and extension storage stay machine-local. The bundle is opt-in because it contains executable extension code. CRX files are version-pinned; refresh them from the Web Store and publish again for newer versions.
+
+The Helium profile stays machine-local — history, cookies, passwords, downloads, and extension storage are never copied. The `helium-browser-sync` post-update hook lives under `omarchy/hooks/` and is enabled separately in the Hooks category; it keeps the extension list current after `omarchy update`.
 
 Leftovers from a save, a copy, or an editor — `*.bak`, `*.bak.1`, `*.bak-old`, `*.backup`, `*.orig`, `*.old`, `*~`, `*.swp`, `*.swo` — are skipped.
 

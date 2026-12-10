@@ -3944,6 +3944,11 @@ class BrowserConfigTests(unittest.TestCase):
                 / "com.omarchy.copy_url.json"
             )
             write(host, '{"name": "com.omarchy.copy_url"}\n')
+            ext_dir = env.home / ".config" / "net.imput.helium" / "External Extensions"
+            ext_json = ext_dir / "dbepggeogbaibhgnhhndojpepiihcmeb.json"
+            ext_crx = ext_dir / "dbepggeogbaibhgnhhndojpepiihcmeb.crx"
+            write(ext_json, '{"external_crx": "dbepggeogbaibhgnhhndojpepiihcmeb.crx", "external_version": "2.4.2"}\n')
+            write(ext_crx, "Cr24 dummy crx\n")
 
             items = {i["path"]: i for i in cs.collect_inventory(env.ctx, repo)}
             self.assertEqual(items["browser/mimeapps.list"]["group"], "browser")
@@ -3957,6 +3962,21 @@ class BrowserConfigTests(unittest.TestCase):
                 "Helium native messaging host",
             )
             self.assertTrue(items["browser/helium/NativeMessagingHosts/com.omarchy.copy_url.json"]["local_exists"])
+            ext_json_rel = "browser/helium/external-extensions/dbepggeogbaibhgnhhndojpepiihcmeb.json"
+            ext_crx_rel = "browser/helium/external-extensions/dbepggeogbaibhgnhhndojpepiihcmeb.crx"
+            self.assertEqual(items[ext_json_rel]["summary"], "Helium extension install")
+            self.assertEqual(items[ext_crx_rel]["summary"], "Helium extension package")
+            self.assertEqual(items[ext_json_rel]["local_path"], str(ext_json))
+            self.assertTrue(cs.is_bundled_path(ext_json_rel))
+            self.assertTrue(cs.is_bundled_path(ext_crx_rel))
+
+            bundles = cs.file_bundles([
+                {"path": ext_json_rel, "status": "added-local"},
+                {"path": ext_crx_rel, "status": "added-local"},
+            ])
+            self.assertEqual(len(bundles), 1)
+            self.assertEqual(bundles[0]["id"], "browser:helium-extensions")
+            self.assertEqual(bundles[0]["files"], [ext_json_rel, ext_crx_rel])
 
     def test_browser_files_publish_and_apply(self) -> None:
         with TempHome() as env:
@@ -3979,10 +3999,19 @@ class BrowserConfigTests(unittest.TestCase):
             write(flags, flags_text)
             write(mimeapps, mimeapps_text)
             write(host, '{"name": "com.omarchy.copy_url"}\n')
+            ext_dir = env.home / ".config" / "net.imput.helium" / "External Extensions"
+            ext_json = ext_dir / "dbepggeogbaibhgnhhndojpepiihcmeb.json"
+            ext_crx = ext_dir / "dbepggeogbaibhgnhhndojpepiihcmeb.crx"
+            ext_json_text = '{"external_crx": "dbepggeogbaibhgnhhndojpepiihcmeb.crx", "external_version": "2.4.2"}\n'
+            ext_crx_text = "Cr24 dummy crx\n"
+            write(ext_json, ext_json_text)
+            write(ext_crx, ext_crx_text)
             rels = [
                 "browser/mimeapps.list",
                 "browser/helium-browser-flags.conf",
                 "browser/helium/NativeMessagingHosts/com.omarchy.copy_url.json",
+                "browser/helium/external-extensions/dbepggeogbaibhgnhhndojpepiihcmeb.json",
+                "browser/helium/external-extensions/dbepggeogbaibhgnhhndojpepiihcmeb.crx",
             ]
 
             pub = cs.cmd_publish(env.ctx, argparse_ns(explicit=True, files=",".join(rels)))
@@ -3991,10 +4020,20 @@ class BrowserConfigTests(unittest.TestCase):
             self.assertEqual((repo / "browser/helium-browser-flags.conf").read_text(), flags_text)
             self.assertEqual((repo / "browser/mimeapps.list").read_text(), mimeapps_text)
             self.assertTrue((repo / "browser/helium/NativeMessagingHosts/com.omarchy.copy_url.json").is_file())
+            self.assertEqual(
+                (repo / "browser/helium/external-extensions/dbepggeogbaibhgnhhndojpepiihcmeb.json").read_text(),
+                ext_json_text,
+            )
+            self.assertEqual(
+                (repo / "browser/helium/external-extensions/dbepggeogbaibhgnhhndojpepiihcmeb.crx").read_text(),
+                ext_crx_text,
+            )
 
             flags.unlink()
             mimeapps.unlink()
             host.unlink()
+            ext_json.unlink()
+            ext_crx.unlink()
 
             # Simulate the next machine: fresh state, no local browser files.
             with TempHome() as other:
@@ -4006,6 +4045,9 @@ class BrowserConfigTests(unittest.TestCase):
                 self.assertTrue(
                     (other.home / ".config" / "net.imput.helium" / "NativeMessagingHosts" / "com.omarchy.copy_url.json").is_file()
                 )
+                other_ext = other.home / ".config" / "net.imput.helium" / "External Extensions"
+                self.assertEqual((other_ext / "dbepggeogbaibhgnhhndojpepiihcmeb.json").read_text(), ext_json_text)
+                self.assertEqual((other_ext / "dbepggeogbaibhgnhhndojpepiihcmeb.crx").read_text(), ext_crx_text)
 
 
 class BackupNameTests(unittest.TestCase):
