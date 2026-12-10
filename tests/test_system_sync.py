@@ -177,6 +177,14 @@ class SystemSyncTest(unittest.TestCase):
         with self.assertRaises(cs.SyncError):
             ss.load_manifest(self.repo)
 
+    def test_repo_with_only_system_manifest_is_a_valid_config_repo(self) -> None:
+        self.assertFalse(cs.validate_repo(self.repo)["valid"])
+        ss.write_manifest(self.repo, {"files": [], "user_files": [], "enable": [], "restart": [],
+                                      "user_enable": [], "user_restart": []})
+        result = cs.validate_repo(self.repo)
+        self.assertTrue(result["valid"], result)
+        self.assertIn("system files manifest", result["reasons"])
+
     def test_repo_flag_rejects_non_git_dir(self) -> None:
         with self.assertRaises(cs.SyncError):
             ss.resolve_repo(self.ctx, str(self.tmp / "not-a-repo"))

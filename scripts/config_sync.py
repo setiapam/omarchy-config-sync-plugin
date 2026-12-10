@@ -1153,10 +1153,18 @@ def validate_repo(path: Path) -> dict[str, Any]:
         score += 1
         reasons.append("terminal configs")
 
+    system_manifest = path / "system" / "manifest.json"
+    if system_manifest.is_file():
+        data = load_json(system_manifest, default={}, within=path)
+        if isinstance(data, dict) and str(data.get("format", "")) == "omarchy-config-system":
+            score += 5
+            reasons.append("system files manifest")
+
+    has_marker = any(r in ("Omarchy config marker", "system files manifest") for r in reasons)
     has_core = bool(hypr_files) and (shell.is_file() or bool(plugin_ids) or (path / "apply.sh").is_file())
-    valid = score >= 3 and (has_core or any(r == "Omarchy config marker" for r in reasons))
+    valid = score >= 3 and (has_core or has_marker)
     if not hypr_files and not shell.is_file() and not plugin_ids:
-        valid = any(r == "Omarchy config marker" for r in reasons) and score >= 5
+        valid = has_marker and score >= 5
 
     return {
         "valid": valid,
