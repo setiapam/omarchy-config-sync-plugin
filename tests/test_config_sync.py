@@ -1399,7 +1399,7 @@ class InspectAndSyncTests(unittest.TestCase):
             self.assertIn("omarchy/theme.name", published["published"])
             self.assertEqual((repo / "omarchy" / "theme.name").read_text(encoding="utf-8").strip(), "catppuccin")
             self.assertTrue((repo / "omarchy" / "themes" / "catppuccin" / "colors.toml").is_file())
-            self.assertFalse((repo / "omarchy" / "themes" / "catppuccin" / "preview.png").exists())
+            self.assertEqual((repo / "omarchy" / "themes" / "catppuccin" / "preview.png").read_text(encoding="utf-8"), "not-synced")
             # Incoming apply onto a machine still on tokyo-night
             write(env.ctx.theme_name_path, "tokyo-night\n")
             applied = cs.cmd_apply(env.ctx, argparse_ns(explicit=True, files="", theme=True))
@@ -1648,16 +1648,27 @@ class SecurityTests(unittest.TestCase):
         self.assertEqual(cs.apply_omarchy_theme("cat; rm -rf /", dry_run=False), "Invalid theme slug")
         self.assertEqual(cs.apply_omarchy_theme("-v", dry_run=False), "Invalid theme slug")
 
-    def test_theme_video_wallpapers_are_skipped(self) -> None:
+    def test_theme_media_is_synced_but_git_metadata_is_not(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             theme = Path(tmp)
             (theme / "backgrounds").mkdir()
             (theme / "backgrounds" / "cafe.3840x2160.mp4").write_bytes(b"\0" * 16)
             (theme / "backgrounds" / "loop.WEBM").write_bytes(b"\0" * 16)
             (theme / "backgrounds" / "beans.jpg").write_bytes(b"\0" * 16)
+            (theme / "preview.png").write_bytes(b"\0" * 16)
             (theme / "colors.toml").write_text("accent = '#fff'\n", encoding="utf-8")
+            (theme / ".git").mkdir()
+            (theme / ".git" / "HEAD").write_text("ref\n", encoding="utf-8")
             names = sorted(p.name for p in cs.iter_theme_files(theme))
-            self.assertEqual(names, ["colors.toml"])
+            self.assertEqual(names, ["beans.jpg", "cafe.3840x2160.mp4", "colors.toml", "loop.WEBM", "preview.png"])
+
+    def test_user_backgrounds_are_in_the_inventory(self) -> None:
+        with TempHome() as env:
+            repo = make_config_repo(env.home / "cfg")
+            write(env.ctx.config_omarchy / "backgrounds" / "kanagawa" / "kanagawa-bw.jpg", "img")
+            items = cs.collect_inventory(env.ctx, repo)
+            rels = {item["path"] for item in items}
+            self.assertIn("omarchy/backgrounds/kanagawa/kanagawa-bw.jpg", rels)
 
     def test_parse_files_arg_filters_unsafe(self) -> None:
         parsed = cs.parse_files_arg("hypr/looknfeel.lua, ../../../etc/passwd, bin/tool")

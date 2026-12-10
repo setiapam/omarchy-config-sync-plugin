@@ -44,7 +44,8 @@ MAX_RESPONSE_BYTES = 5 * 1024 * 1024
 MAX_SUBPROCESS_BYTES = 2 * 1024 * 1024
 MAX_INVENTORY_FILES = 20_000
 MAX_TEXT_FILE_BYTES = 2 * 1024 * 1024
-MAX_SYNC_FILE_BYTES = 50 * 1024 * 1024
+# GitHub rejects files over 100 MB, so media up to just under that limit syncs.
+MAX_SYNC_FILE_BYTES = 95 * 1024 * 1024
 MAX_URL_INPUT_BYTES = 64 * 1024
 # GitHub documents a 10 GiB on-disk repository guideline (the .git folder).
 # There is no 512 MiB GitHub Pro cap; that was only this plugin. Keep a ceiling
@@ -111,11 +112,6 @@ LOCAL_OVERLAY_EXACT = frozenset({"local.conf", "local.lua", "local.toml"})
 LOCAL_OVERLAY_SUFFIXES = frozenset({"lua", "conf", "toml", "config"})
 THEME_REL = "omarchy/theme.name"
 SHELL_REL = "omarchy/shell.json"
-THEME_SKIP_SUFFIXES = {
-    ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tif", ".tiff", ".avif", ".heic",
-    # Video wallpapers are often tens of MB. Keep them out of the repo like images.
-    ".mp4", ".webm", ".mkv", ".mov", ".m4v", ".avi",
-}
 # Git-installed plugins travel as entries in this list, not as copied files.
 PLUGIN_LIST_REL = "plugins.json"
 PLUGIN_LIST_FORMAT = "omarchy-config-plugins"
@@ -1427,17 +1423,8 @@ def theme_display_name(slug: str) -> str:
     return " ".join(part[:1].upper() + part[1:] for part in slug.replace("_", "-").split("-") if part)
 
 
-def is_theme_asset(path: Path) -> bool:
-    return path.suffix.lower() in THEME_SKIP_SUFFIXES
-
-
 def iter_theme_files(root: Path) -> list[Path]:
-    out = []
-    for path in iter_files(root):
-        if is_theme_asset(path):
-            continue
-        out.append(path)
-    return out
+    return iter_files(root)
 
 
 def terminal_map(ctx: Context) -> dict[str, Path]:
@@ -1991,6 +1978,13 @@ def collect_inventory(
             rels.add(f"omarchy/{sub}/" + rel_posix(p, local_sub))
         for rel in sorted(rels):
             add(rel, ctx.home / ".config" / rel, repo / rel, "omarchy")
+
+    repo_backgrounds = repo / "omarchy" / "backgrounds"
+    local_backgrounds = ctx.config_omarchy / "backgrounds"
+    bg_rels: set[str] = {rel_posix(p, repo) for p in iter_theme_files(repo_backgrounds)}
+    bg_rels |= {f"omarchy/backgrounds/" + rel_posix(p, local_backgrounds) for p in iter_theme_files(local_backgrounds)}
+    for rel in sorted(bg_rels):
+        add(rel, ctx.home / ".config" / rel, repo / rel, "omarchy")
 
     repo_shell = repo / "omarchy" / "shell.json"
     local_shell = ctx.config_omarchy / "shell.json"

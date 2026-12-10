@@ -108,7 +108,7 @@ Open **Review list** (or the Changes tab) and expand **Outgoing**. It holds:
 
 - **Shortcuts** — bindings from `hypr/bindings.lua`
 - **Plugins** — git-installed plugins travel as a list (`plugins.json`); hand-copied ones as files. This plugin itself is never included
-- **Configs** — Hyprland files, `shell.json`, hooks, terminals, and the current theme (images and video wallpapers are skipped)
+- **Configs** — Hyprland files, `shell.json`, hooks, terminals, and the current theme (wallpapers, previews and videos are included; files over 95 MB are skipped)
 
 **Machine-local files** stay on this machine: display layout (`hypr/monitors.lua`) and anything you list as `machine_local` in `.omarchy-config.json`. Overlay files named `*.local.lua` / `local.conf` under `hypr/` are not synced at all. Turn on **Include machine-local files** on the Changes tab only if you mean it.
 
@@ -131,7 +131,7 @@ After that, daily life is:
 
 When the badge lights up, **Review Changes** (or press `c`) opens a checklist. You can apply or publish only some shortcuts, only certain plugins, the selected **theme**, or only some config files. Unchecked items stay as they are on that machine.
 
-The selected Omarchy theme (`omarchy theme current`) is part of that list. Stock themes only need the name. If you customized a theme under `~/.config/omarchy/themes/<slug>/`, those overlay files sync too (wallpapers and preview images are skipped so the repo stays small). Apply runs `omarchy theme set` on the other machine.
+The selected Omarchy theme (`omarchy theme current`) is part of that list. Stock themes only need the name. If you customized a theme under `~/.config/omarchy/themes/<slug>/`, those overlay files sync too (wallpapers, previews and videos are included; files over 95 MB are skipped). Apply runs `omarchy theme set` on the other machine.
 
 Both machines need the **same Config Sync plugin version** (Overview shows `Plugin: config-sync` plus the version from `manifest.json`). Incoming/outgoing groups, Include checkboxes, and Resync live in that version. Update with `omarchy plugin update gladimdim.config-sync --yes`, or copy `~/.config/omarchy/plugins/gladimdim.config-sync/` from a machine that already has the current version, then `omarchy restart shell`. Removing the plugin also forgets the linked repo, so a reinstall starts at Connect.
 
