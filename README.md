@@ -72,7 +72,7 @@ State lives in `~/.local/share/omarchy-config-sync/` so applying `shell.json` do
 | --- | --- |
 | `hypr/*.lua`, `hypr/*.conf` | `~/.config/hypr/` |
 | `omarchy/shell.json` | `~/.config/omarchy/shell.json` |
-| `omarchy/theme.name` | Selected theme (`omarchy theme set`); custom overlays under `omarchy/themes/<slug>/` (wallpapers, previews and videos included) |
+| `omarchy/theme.name` | Selected theme (`omarchy theme set`); every custom overlay under `omarchy/themes/<slug>/`, not only the selected one (wallpapers, previews and videos included) |
 | `omarchy/backgrounds/` | Your own wallpapers under `~/.config/omarchy/backgrounds/` (files up to 95 MB) |
 | `omarchy/{branding,extensions,hooks,agents}/` | same under `~/.config/omarchy/` |
 | `plugins.json` | Plugins installed with git (`omarchy plugin add`): id, version, commit, and source URL. Never copied as files; see below. |

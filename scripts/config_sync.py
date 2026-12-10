@@ -2052,16 +2052,37 @@ def collect_inventory(
     repo_themes = repo / "omarchy" / "themes"
     if repo_themes.is_dir():
         slugs.update(p.name for p in repo_themes.iterdir() if p.is_dir() and not p.is_symlink() and not p.name.startswith("."))
+    if ctx.user_themes.is_dir():
+        slugs.update(
+            p.name
+            for p in ctx.user_themes.iterdir()
+            if (p.is_dir() or p.is_symlink()) and not p.name.startswith(".")
+        )
     for slug in sorted(slugs):
-        if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", slug or ""):
+        if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", slug or ""):
             continue
         repo_overlay = repo_themes / slug
         local_overlay = ctx.user_themes / slug
+        local_root = local_overlay
+        if local_overlay.is_symlink():
+            # A theme folder may itself be a symlink into $HOME (for example a
+            # checkout elsewhere under ~). Follow it only when the target stays
+            # inside the home tree; anything else is refused like a symlinked
+            # repo path would be.
+            try:
+                resolved = local_overlay.resolve()
+            except OSError:
+                resolved = None
+            if resolved is None or not resolved.is_relative_to(ctx.home.resolve()) or not resolved.is_dir():
+                local_root = None
+            else:
+                local_root = resolved
         rels: set[str] = set()
         for p in iter_theme_files(repo_overlay):
             rels.add(rel_posix(p, repo))
-        for p in iter_theme_files(local_overlay):
-            rels.add(f"omarchy/themes/{slug}/" + rel_posix(p, local_overlay))
+        if local_root is not None:
+            for p in iter_theme_files(local_root):
+                rels.add(f"omarchy/themes/{slug}/" + rel_posix(p, local_root))
         for rel in sorted(rels):
             add(rel, ctx.home / ".config" / rel, repo / rel, "theme")
 

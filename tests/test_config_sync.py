@@ -1670,6 +1670,44 @@ class SecurityTests(unittest.TestCase):
             rels = {item["path"] for item in items}
             self.assertIn("omarchy/backgrounds/kanagawa/kanagawa-bw.jpg", rels)
 
+    def test_all_local_custom_themes_are_in_the_inventory(self) -> None:
+        with TempHome() as env:
+            repo = make_config_repo(env.home / "cfg")
+            write(env.ctx.theme_name_path, "solarized-osaka-dark\n")
+            for slug in ("solarized-osaka-dark", "gruvu", "forest-night", "monokai", "oligarchy"):
+                write(env.ctx.user_themes / slug / "colors.toml", 'background = "#111111"\n')
+                write(env.ctx.user_themes / slug / "backgrounds" / "1-balloon.jpg", "img")
+            items = cs.collect_inventory(env.ctx, repo)
+            rels = {item["path"] for item in items}
+            for slug in ("solarized-osaka-dark", "gruvu", "forest-night", "monokai", "oligarchy"):
+                self.assertIn(f"omarchy/themes/{slug}/colors.toml", rels, slug)
+                self.assertIn(f"omarchy/themes/{slug}/backgrounds/1-balloon.jpg", rels, slug)
+
+    def test_symlinked_theme_inside_home_is_in_the_inventory(self) -> None:
+        with TempHome() as env:
+            repo = make_config_repo(env.home / "cfg")
+            write(env.home / ".config" / "aether" / "theme" / "colors.toml", 'background = "#111111"\n')
+            write(env.home / ".config" / "aether" / "theme" / "backgrounds" / "aether.jpg", "img")
+            env.ctx.user_themes.mkdir(parents=True, exist_ok=True)
+            (env.ctx.user_themes / "aether").symlink_to(
+                env.home / ".config" / "aether" / "theme", target_is_directory=True
+            )
+            items = cs.collect_inventory(env.ctx, repo)
+            rels = {item["path"] for item in items}
+            self.assertIn("omarchy/themes/aether/colors.toml", rels)
+            self.assertIn("omarchy/themes/aether/backgrounds/aether.jpg", rels)
+
+    def test_symlinked_theme_outside_home_is_not_in_the_inventory(self) -> None:
+        with TempHome() as env:
+            repo = make_config_repo(env.home / "cfg")
+            outside = Path(tempfile.mkdtemp(prefix="outside-theme-"))
+            write(outside / "evil" / "colors.toml", 'background = "#111111"\n')
+            env.ctx.user_themes.mkdir(parents=True, exist_ok=True)
+            (env.ctx.user_themes / "evil").symlink_to(outside / "evil", target_is_directory=True)
+            items = cs.collect_inventory(env.ctx, repo)
+            rels = {item["path"] for item in items}
+            self.assertNotIn("omarchy/themes/evil/colors.toml", rels)
+
     def test_parse_files_arg_filters_unsafe(self) -> None:
         parsed = cs.parse_files_arg("hypr/looknfeel.lua, ../../../etc/passwd, bin/tool")
         self.assertEqual(parsed, {"hypr/looknfeel.lua", "bin/tool"})
