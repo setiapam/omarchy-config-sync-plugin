@@ -1967,7 +1967,7 @@ def collect_inventory(
     for name in sorted(hypr_names):
         add(f"hypr/{name}", local_hypr / name, repo_hypr / name, "hypr")
 
-    omarchy_roots = ["branding", "extensions", "hooks", "agents"]
+    omarchy_roots = ["branding", "extensions", "hooks", "agents", "themed"]
     for sub in omarchy_roots:
         repo_sub = repo / "omarchy" / sub
         local_sub = ctx.config_omarchy / sub

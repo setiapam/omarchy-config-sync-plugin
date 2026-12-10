@@ -74,7 +74,7 @@ State lives in `~/.local/share/omarchy-config-sync/` so applying `shell.json` do
 | `omarchy/shell.json` | `~/.config/omarchy/shell.json` |
 | `omarchy/theme.name` | Selected theme (`omarchy theme set`); every custom overlay under `omarchy/themes/<slug>/`, not only the selected one (wallpapers, previews and videos included) |
 | `omarchy/backgrounds/` | Your own wallpapers under `~/.config/omarchy/backgrounds/` (files up to 95 MB) |
-| `omarchy/{branding,extensions,hooks,agents}/` | same under `~/.config/omarchy/` |
+| `omarchy/{branding,extensions,hooks,agents,themed}/` | same under `~/.config/omarchy/` (`themed/` holds your `omarchy-theme-set-templates` overrides, e.g. a DbGate theme template) |
 | `plugins.json` | Plugins installed with git (`omarchy plugin add`): id, version, commit, and source URL. Never copied as files; see below. |
 | `plugins/*` | `~/.config/omarchy/plugins/` for plugins that are **not** git checkouts, file by file (skips this plugin; shebang/ELF helpers keep the execute bit) |
 | `bin/*` | `~/.local/bin/` (scripts already in the repo, plus local helpers named by bindings, hooks, or plugins) |

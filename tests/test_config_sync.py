@@ -1670,6 +1670,18 @@ class SecurityTests(unittest.TestCase):
             rels = {item["path"] for item in items}
             self.assertIn("omarchy/backgrounds/kanagawa/kanagawa-bw.jpg", rels)
 
+    def test_themed_templates_are_in_the_inventory(self) -> None:
+        with TempHome() as env:
+            repo = make_config_repo(env.home / "cfg")
+            write(env.ctx.config_omarchy / "themed" / "dbgate-theme.json.tpl", "{}\n")
+            write(env.ctx.config_omarchy / "themed" / "firefox-userChrome.css.tpl", "/* x */\n")
+            write(env.ctx.config_omarchy / "themed" / "stale.tpl.bak", "old\n")
+            items = cs.collect_inventory(env.ctx, repo)
+            rels = {item["path"] for item in items}
+            self.assertIn("omarchy/themed/dbgate-theme.json.tpl", rels)
+            self.assertIn("omarchy/themed/firefox-userChrome.css.tpl", rels)
+            self.assertNotIn("omarchy/themed/stale.tpl.bak", rels)
+
     def test_all_local_custom_themes_are_in_the_inventory(self) -> None:
         with TempHome() as env:
             repo = make_config_repo(env.home / "cfg")
