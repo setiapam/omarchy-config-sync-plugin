@@ -2415,6 +2415,15 @@ Panel {
       }
 
       CategorySection {
+        categoryId: "browser"
+        iconText: "󰖟"
+        title: "Browser"
+        subtitle: "Default browser, Helium flags & native hosts (browser/)"
+        changeItems: Model.itemsForCategory(root.allReviewItems, "browser")
+        files: Model.filesForCategory(root.diffFiles, "browser")
+      }
+
+      CategorySection {
         categoryId: "hooks"
         iconText: "󰓢"
         title: "Hooks"

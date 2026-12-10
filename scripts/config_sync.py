@@ -87,7 +87,7 @@ SKIP_FILE_NAMES = {".DS_Store"}
 # skipped by iter_files, so `.swp` here covers the visible `x.swp` form.
 SKIP_NAME_RE = re.compile(r"(?:\.bak(?:[.-].*)?|\.backup|\.orig|\.old|\.sw[op])$|~$")
 PROTECTED_PLUGINS = {PLUGIN_ID}  # this plugin is excluded from sync so it does not self-report or overwrite itself
-PLUGIN_VERSION = "1.6.1"
+PLUGIN_VERSION = "1.6.2"
 
 FILE_SUMMARIES = {
     "hypr/autostart.lua": "Autostart programs",
@@ -102,6 +102,8 @@ FILE_SUMMARIES = {
     "omarchy/shell.json": "Bar layout, widgets, and idle lock",
     "omarchy/shell.toml": "Shell font and type scale",
     "omarchy/theme.name": "Selected Omarchy theme",
+    "browser/mimeapps.list": "Default browser and default apps",
+    "browser/helium-browser-flags.conf": "Helium flags and Omarchy extensions",
 }
 
 # Always machine-local unless the user opts in with Include machine-local files.
@@ -1268,6 +1270,10 @@ def summary_for(rel: str) -> str:
         return "Menu extension"
     if rel.startswith("terminals/"):
         return "Terminal config"
+    if rel.startswith("browser/helium/NativeMessagingHosts/"):
+        return "Helium native messaging host"
+    if rel.startswith("browser/"):
+        return "Browser setting"
     if rel.startswith("bin/"):
         return "Helper script"
     if rel.startswith("hypr/"):
@@ -1433,6 +1439,27 @@ def terminal_map(ctx: Context) -> dict[str, Path]:
         "terminals/ghostty.config": ctx.home / ".config" / "ghostty" / "config",
         "terminals/kitty.conf": ctx.home / ".config" / "kitty" / "kitty.conf",
         "terminals/foot.ini": ctx.home / ".config" / "foot" / "foot.ini",
+    }
+
+
+def browser_map(ctx: Context) -> dict[str, Path]:
+    """Browser setup outside Omarchy's own config tree.
+
+    Helium reads startup flags from a file next to the profile, and Omarchy's
+    bundled extensions talk to native hosts under it. The profile itself
+    (history, cookies, passwords, extension storage) stays machine-local; only
+    the files Omarchy writes travel.
+    """
+    helium_profile = ctx.home / ".config" / "net.imput.helium"
+    return {
+        "browser/mimeapps.list": ctx.home / ".config" / "mimeapps.list",
+        "browser/helium-browser-flags.conf": ctx.home / ".config" / "helium-browser-flags.conf",
+        "browser/helium/NativeMessagingHosts/com.omarchy.copy_url.json": helium_profile
+        / "NativeMessagingHosts"
+        / "com.omarchy.copy_url.json",
+        "browser/helium/NativeMessagingHosts/com.omarchy.ytdlp.json": helium_profile
+        / "NativeMessagingHosts"
+        / "com.omarchy.ytdlp.json",
     }
 
 
@@ -2034,6 +2061,11 @@ def collect_inventory(
         if local.is_file() or repo_file.is_file():
             add(rel, local, repo_file, "terminal")
 
+    for rel, local in browser_map(ctx).items():
+        repo_file = repo / rel
+        if local.is_file() or repo_file.is_file():
+            add(rel, local, repo_file, "browser")
+
     repo_bin = repo / "bin"
     if bin_names is None:
         bin_names = collect_bin_names(ctx, repo)
@@ -2091,7 +2123,7 @@ def collect_inventory(
 
 # Repo roots collect_inventory maps from this machine, plus the two files
 # Config Sync writes itself. Everything else in the clone belongs to the user.
-MANAGED_ROOTS = ("hypr", "omarchy", "terminals", "plugins", "bin")
+MANAGED_ROOTS = ("hypr", "omarchy", "terminals", "browser", "plugins", "bin")
 MANAGED_FILES = (MARKER_NAME, PLUGIN_LIST_REL)
 
 
@@ -3838,7 +3870,7 @@ def inspect_repo(
         inventory = collect_inventory(ctx, repo, bin_names=bin_names)
     for item in inventory:
         wanted = item["local_exists"] if prefer_local else item["repo_exists"]
-        if item["group"] in {"hypr", "omarchy", "terminal"} and wanted:
+        if item["group"] in {"hypr", "omarchy", "terminal", "browser"} and wanted:
             configs.append(
                 {
                     "path": item["path"],

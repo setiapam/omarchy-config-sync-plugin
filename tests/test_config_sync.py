@@ -3930,6 +3930,84 @@ class PublishStagingTests(unittest.TestCase):
             self.assertEqual(git(repo, "status", "--porcelain").stdout.strip(), "")
 
 
+class BrowserConfigTests(unittest.TestCase):
+    def test_browser_files_are_in_the_inventory(self) -> None:
+        with TempHome() as env:
+            repo = make_config_repo(env.home / "cfg")
+            write(env.home / ".config" / "mimeapps.list", "[Default Applications]\n")
+            write(env.home / ".config" / "helium-browser-flags.conf", "--no-first-run\n")
+            host = (
+                env.home
+                / ".config"
+                / "net.imput.helium"
+                / "NativeMessagingHosts"
+                / "com.omarchy.copy_url.json"
+            )
+            write(host, '{"name": "com.omarchy.copy_url"}\n')
+
+            items = {i["path"]: i for i in cs.collect_inventory(env.ctx, repo)}
+            self.assertEqual(items["browser/mimeapps.list"]["group"], "browser")
+            self.assertEqual(items["browser/mimeapps.list"]["summary"], "Default browser and default apps")
+            self.assertEqual(
+                items["browser/helium-browser-flags.conf"]["local_path"],
+                str(env.home / ".config" / "helium-browser-flags.conf"),
+            )
+            self.assertEqual(
+                items["browser/helium/NativeMessagingHosts/com.omarchy.copy_url.json"]["summary"],
+                "Helium native messaging host",
+            )
+            self.assertTrue(items["browser/helium/NativeMessagingHosts/com.omarchy.copy_url.json"]["local_exists"])
+
+    def test_browser_files_publish_and_apply(self) -> None:
+        with TempHome() as env:
+            repo = make_config_repo(env.home / "cfg")
+            cs.cmd_connect(env.ctx, argparse_ns(args=[str(repo)]))
+            applied = cs.cmd_apply(env.ctx, argparse_ns())
+            self.assertTrue(applied["ok"], applied)
+
+            flags = env.home / ".config" / "helium-browser-flags.conf"
+            mimeapps = env.home / ".config" / "mimeapps.list"
+            host = (
+                env.home
+                / ".config"
+                / "net.imput.helium"
+                / "NativeMessagingHosts"
+                / "com.omarchy.copy_url.json"
+            )
+            flags_text = "--load-extension=/usr/share/omarchy/default/chromium/extensions/copy-url\n"
+            mimeapps_text = "[Default Applications]\nx-scheme-handler/https=helium.desktop\n"
+            write(flags, flags_text)
+            write(mimeapps, mimeapps_text)
+            write(host, '{"name": "com.omarchy.copy_url"}\n')
+            rels = [
+                "browser/mimeapps.list",
+                "browser/helium-browser-flags.conf",
+                "browser/helium/NativeMessagingHosts/com.omarchy.copy_url.json",
+            ]
+
+            pub = cs.cmd_publish(env.ctx, argparse_ns(explicit=True, files=",".join(rels)))
+            self.assertTrue(pub["ok"], pub)
+            self.assertEqual(sorted(pub["published"]), sorted(rels))
+            self.assertEqual((repo / "browser/helium-browser-flags.conf").read_text(), flags_text)
+            self.assertEqual((repo / "browser/mimeapps.list").read_text(), mimeapps_text)
+            self.assertTrue((repo / "browser/helium/NativeMessagingHosts/com.omarchy.copy_url.json").is_file())
+
+            flags.unlink()
+            mimeapps.unlink()
+            host.unlink()
+
+            # Simulate the next machine: fresh state, no local browser files.
+            with TempHome() as other:
+                cs.cmd_connect(other.ctx, argparse_ns(args=[str(repo)]))
+                applied = cs.cmd_apply(other.ctx, argparse_ns(explicit=True, files=",".join(rels)))
+                self.assertTrue(applied["ok"], applied)
+                self.assertEqual((other.home / ".config" / "helium-browser-flags.conf").read_text(), flags_text)
+                self.assertEqual((other.home / ".config" / "mimeapps.list").read_text(), mimeapps_text)
+                self.assertTrue(
+                    (other.home / ".config" / "net.imput.helium" / "NativeMessagingHosts" / "com.omarchy.copy_url.json").is_file()
+                )
+
+
 class BackupNameTests(unittest.TestCase):
     """Save and editor leftovers never travel between machines."""
 

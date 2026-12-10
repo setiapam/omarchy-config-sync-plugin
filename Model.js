@@ -164,6 +164,7 @@ function categorizePath(path) {
   if (p === "omarchy/shell.json") return "shell"
   if (p.indexOf("terminals/") === 0) return "terminals"
   if (p.indexOf("omarchy/hooks/") === 0) return "hooks"
+  if (p.indexOf("browser/") === 0) return "browser"
   if (p.indexOf("bin/") === 0) return "scripts"
   return "other"
 }

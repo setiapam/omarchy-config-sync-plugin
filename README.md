@@ -79,8 +79,15 @@ State lives in `~/.local/share/omarchy-config-sync/` so applying `shell.json` do
 | `plugins/*` | `~/.config/omarchy/plugins/` for plugins that are **not** git checkouts, file by file (skips this plugin; shebang/ELF helpers keep the execute bit) |
 | `bin/*` | `~/.local/bin/` (scripts already in the repo, plus local helpers named by bindings, hooks, or plugins) |
 | `terminals/alacritty.toml` etc. | matching terminal config files |
+| `browser/mimeapps.list` | `~/.config/mimeapps.list` (default browser and default apps) |
+| `browser/helium-browser-flags.conf` | `~/.config/helium-browser-flags.conf` (Omarchy bundled extensions for Helium) |
+| `browser/helium/NativeMessagingHosts/*.json` | `~/.config/net.imput.helium/NativeMessagingHosts/` |
 
 **Publish** only stages the paths in this table. Anything else you keep in the clone — a note, a tool's cache folder — stays untracked.
+
+### Browser setup (Helium)
+
+The **Browser** category syncs the small files that make Helium the default browser with Omarchy's bundled extensions: `mimeapps.list`, Helium's flags file, and the two Omarchy native messaging hosts. The Helium binary itself is not installed by Config Sync, so install it on each machine first. The Helium profile stays machine-local — history, cookies, passwords, downloads, and extension storage are never copied. The `helium-browser-sync` post-update hook lives under `omarchy/hooks/` and is enabled separately in the Hooks category; it keeps the extension list current after `omarchy update`.
 
 Leftovers from a save, a copy, or an editor — `*.bak`, `*.bak.1`, `*.bak-old`, `*.backup`, `*.orig`, `*.old`, `*~`, `*.swp`, `*.swo` — are skipped.
 
